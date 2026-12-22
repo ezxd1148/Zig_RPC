@@ -10,10 +10,24 @@ const Error = error{
     InvalidOperation,
 };
 
-const hand_sign = union(enum) {
+const hand_sign = enum {
     rock,
     paper,
     scissor,
+
+    pub fn beats(self: hand_sign) hand_sign {
+        return switch (self) {
+            .rock => .scissor,
+            .paper => .rock,
+            .scissor => .paper,
+        };
+    }
+};
+
+const outcome = union(enum) {
+    win,
+    lose,
+    tie,
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -42,35 +56,54 @@ pub fn main(init: std.process.Init) !void {
         return Error.InvalidOperation;
     }
 
-    switch (user_select[0]) {
-        '1' => try rpc_init(&t),
+    const output = switch (user_select[0]) {
+        '1' => try game_flow(&t, io),
         'q' => return,
         else => return Error.InvalidOperation,
-    }
+    };
+
+    std.debug.print("{}\n", .{output});
 }
 
-fn rpc_init(t: *terminal.Terminal) !hand_sign {
-    try t.print("{s}\n", .{config.rpc_message});
+fn game_flow(t: *terminal.Terminal, io: std.Io) !outcome {
+    try t.print("Game Start!\n", .{});
+    try t.print("0. Rock\n" ++
+        "1. Paper\n" ++
+        "2. Scissors\n" ++
+        "q. Quit\n", .{});
 
     try t.print("> ", .{});
-    const c = std.fmt.parseInt(u16, try t.input(), 10) catch |err| switch (err) {
+    const c = std.fmt.parseInt(u8, try t.input(), 10) catch |err| switch (err) {
         error.Overflow => {
-            std.log.err("Overflow!: {}\n", .{err});
-            return;
+            std.log.err("Overflow!: {any}\n", .{err});
+            return err;
         },
         error.InvalidCharacter => {
-            std.log.err("Invalid Character!: {}\n", .{err});
-            return;
+            std.log.err("Invalid Character!: {any}\n", .{err});
+            return err;
         },
     };
 
+    const player = try player_rpc(c);
+    const opponent = try opponent_rpc(io);
+
+    if (std.meta.eql(player, opponent)) {
+        return .tie;
+    }
+    if (std.meta.eql(player.beats(), opponent)) {
+        return .win;
+    } else {
+        return .lose;
+    }
+}
+
+fn player_rpc(c: u8) !hand_sign {
     // random rock paper scissors
     const user_sign: hand_sign = blk: {
         switch (c) {
             0 => break :blk .rock,
             1 => break :blk .paper,
             2 => break :blk .scissor,
-            3 => return,
             else => return Error.InvalidOperation,
         }
     };
@@ -78,21 +111,16 @@ fn rpc_init(t: *terminal.Terminal) !hand_sign {
     return user_sign;
 }
 
-fn enemy_rpc() !hand_sign {
-    const seed: u64 = undefined;
-    const isaac64 = random.Isaac64.init(seed).random();
+fn opponent_rpc(io: std.Io) !hand_sign {
+    var seed: u64 = undefined;
+    io.random(std.mem.asBytes(&seed));
 
-    const random_int = isaac64.int(u16);
+    var isaac64 = std.Random.Isaac64.init(seed);
+    const rand = isaac64.random();
 
-    const enemy_sign: hand_sign = blk: {
-        switch (random_int) {
-            0 => break :blk .rock,
-            1 => break :blk .paper,
-            2 => break :blk .scissor,
-            3 => return,
-            else => return Error.InvalidOperation,
-        }
-    };
+    if (rand.uintLessThan(u8, 4) == 0) {
+        return .rock;
+    }
 
-    return enemy_sign;
+    return rand.enumValue(hand_sign);
 }

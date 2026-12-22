@@ -15,7 +15,7 @@ fn enemy_rpc() !?hand_sign {
     const seed: u64 = undefined;
     var isaac64 = random.Isaac64.init(seed);
 
-    const random_int = isaac64.random().int(u16);
+    const random_int = isaac64.random().intRangeAtMost(u16, 0, 2);
 
     std.debug.print("{d}\n", .{random_int});
 

@@ -1,0 +1,23 @@
+# Zig Rock!, Paper!, Scissor
+
+![Header Image](assets/ZIG.png)
+
+> Fun lightweight game to play in ur old hardware that can run programs
+
+## Overview
+
+This is just a simple Rock, Paper, Scissor game. Except, it is low level.
+
+Main limitation is just GUI. I can only do CLI as printing manually to stdout and make sure it works cross-platform is already tiring.
+
+## Quickstart
+
+For every platform, just download the binary.
+
+1. Download binary from the release page.
+2. Change the file permission
+3. Run and have fun!
+
+## AI Usage
+
+This project is entirely handwritten. I also mostly refer to my old project and mostly you can find it on my past project.
