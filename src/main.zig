@@ -6,6 +6,8 @@ const random = std.Random;
 const terminal = @import("terminal.zig");
 const config = @import("config.zig");
 
+const escape_code = "\x1b[2J\x1b[H";
+
 const Error = error{
     InvalidOperation,
 };
@@ -47,30 +49,46 @@ pub fn main(init: std.process.Init) !void {
         .writer = &writer.interface,
     };
 
-    try t.print("{s}\n", .{config.message}); //welcome message
+    // main game loop
+    while (true) {
+        try clear_terminal(&t);
 
-    try t.print("> ", .{});
-    const user_select = try t.input();
+        try t.print("{s}\n", .{config.message}); //welcome message
+        try t.print("> ", .{});
+        const user_select = try t.input();
 
-    if (user_select.len <= 0) {
-        return Error.InvalidOperation;
+        if (user_select.len <= 0) {
+            return Error.InvalidOperation;
+        }
+
+        const output = switch (user_select[0]) {
+            '1' => try game_flow(&t, io),
+            'q' => {
+                try t.print("Bye bye!!\n", .{});
+                break;
+            },
+            else => return Error.InvalidOperation,
+        };
+
+        switch (output) {
+            .win => try t.print("You win!!\n", .{}),
+            .lose => try t.print("You lose..\n", .{}),
+            .tie => try t.print("Its a tie!\n", .{}),
+        }
+
+        _ = try t.input();
     }
+}
 
-    const output = switch (user_select[0]) {
-        '1' => try game_flow(&t, io),
-        'q' => return,
-        else => return Error.InvalidOperation,
-    };
-
-    std.debug.print("{}\n", .{output});
+fn clear_terminal(t: *terminal.Terminal) !void {
+    try t.print("{s}\n", .{escape_code});
 }
 
 fn game_flow(t: *terminal.Terminal, io: std.Io) !outcome {
     try t.print("Game Start!\n", .{});
     try t.print("0. Rock\n" ++
         "1. Paper\n" ++
-        "2. Scissors\n" ++
-        "q. Quit\n", .{});
+        "2. Scissors\n", .{});
 
     try t.print("> ", .{});
     const c = std.fmt.parseInt(u8, try t.input(), 10) catch |err| switch (err) {
