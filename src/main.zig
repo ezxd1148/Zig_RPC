@@ -61,13 +61,28 @@ pub fn main(init: std.process.Init) !void {
             return Error.InvalidOperation;
         }
 
+        try clear_terminal(&t);
+
         const output = switch (user_select[0]) {
-            '1' => try game_flow(&t, io),
+            '1' => game_flow(&t, io) catch |err| switch (err) {
+                error.InvalidCharacter => {
+                    try t.print("Please pick a valid option!\n", .{});
+                    _ = try t.input();
+                    continue;
+                },
+                else => {
+                    continue;
+                },
+            },
             'q' => {
                 try t.print("Bye bye!!\n", .{});
                 break;
             },
-            else => return Error.InvalidOperation,
+            else => {
+                try t.print("\nPlease pick a valid option!\n", .{});
+                _ = try t.input();
+                continue;
+            },
         };
 
         switch (output) {
@@ -93,16 +108,19 @@ fn game_flow(t: *terminal.Terminal, io: std.Io) !outcome {
     try t.print("> ", .{});
     const c = std.fmt.parseInt(u8, try t.input(), 10) catch |err| switch (err) {
         error.Overflow => {
-            std.log.err("Overflow!: {any}\n", .{err});
             return err;
         },
         error.InvalidCharacter => {
-            std.log.err("Invalid Character!: {any}\n", .{err});
             return err;
         },
     };
 
-    const player = try player_rpc(c);
+    const player = player_rpc(c) catch |err| switch (err) {
+        Error.InvalidOperation => {
+            std.log.err("Invalid Character! Enter a valid character.\n", .{});
+            return err;
+        },
+    };
     const opponent = try opponent_rpc(io);
 
     if (std.meta.eql(player, opponent)) {
@@ -130,15 +148,12 @@ fn player_rpc(c: u8) !hand_sign {
 }
 
 fn opponent_rpc(io: std.Io) !hand_sign {
-    var seed: u64 = undefined;
-    io.random(std.mem.asBytes(&seed));
+    const source: std.Random.IoSource = .{ .io = io };
+    const rng = source.interface();
 
-    var isaac64 = std.Random.Isaac64.init(seed);
-    const rand = isaac64.random();
+    const number = rng.intRangeAtMost(u8, 0, 2);
 
-    if (rand.uintLessThan(u8, 4) == 0) {
-        return .rock;
-    }
+    const opponent_sign: hand_sign = @fromBackingInt(@intCast(number));
 
-    return rand.enumValue(hand_sign);
+    return opponent_sign;
 }
