@@ -1,6 +1,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
+const stats = @import("stats.zig");
 const random = std.Random;
 
 const terminal = @import("terminal.zig");
@@ -10,20 +11,6 @@ const escape_code = "\x1b[2J\x1b[H";
 
 const Error = error{
     InvalidOperation,
-};
-
-const hand_sign = enum {
-    rock,
-    paper,
-    scissor,
-
-    pub fn beats(self: hand_sign) hand_sign {
-        return switch (self) {
-            .rock => .scissor,
-            .paper => .rock,
-            .scissor => .paper,
-        };
-    }
 };
 
 const outcome = union(enum) {
@@ -133,9 +120,9 @@ fn game_flow(t: *terminal.Terminal, io: std.Io) !outcome {
     }
 }
 
-fn player_rpc(c: u8) !hand_sign {
+fn player_rpc(c: u8) !stats.hand_sign {
     // random rock paper scissors
-    const user_sign: hand_sign = blk: {
+    const user_sign: stats.hand_sign = blk: {
         switch (c) {
             0 => break :blk .rock,
             1 => break :blk .paper,
@@ -147,13 +134,13 @@ fn player_rpc(c: u8) !hand_sign {
     return user_sign;
 }
 
-fn opponent_rpc(io: std.Io) !hand_sign {
+fn opponent_rpc(io: std.Io) !stats.hand_sign {
     const source: std.Random.IoSource = .{ .io = io };
     const rng = source.interface();
 
     const number = rng.intRangeAtMost(u8, 0, 2);
 
-    const opponent_sign: hand_sign = @fromBackingInt(@intCast(number));
+    const opponent_sign: stats.hand_sign = @fromBackingInt(@intCast(number));
 
     return opponent_sign;
 }

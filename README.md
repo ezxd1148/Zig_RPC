@@ -10,6 +10,8 @@ This is just a simple Rock, Paper, Scissor game. Except, it is low level.
 
 Main limitation is just GUI. I can only do CLI as printing manually to stdout and make sure it works cross-platform is already tiring.
 
+There is also a view stats feature where the player winrate, win and loss rate, favourite hand sign is shown. It is saved locally in machine.
+
 ## Quickstart
 
 For every platform, just download the binary.
