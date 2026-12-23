@@ -59,6 +59,7 @@ pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !vo
 
 pub fn reset_stats(io: std.Io) !void {
     const file = try std.Io.Dir.cwd().openFile(io, "player_stats.json", .{ .mode = .read_write });
+    defer file.close(io);
 
     var buffer: [4096]u8 = undefined;
 
