@@ -4,7 +4,8 @@ pub const message =
     "=== Menu Selection ===\n" ++
     "1. Start\n" ++
     "2. See History\n" ++
-    "3. Clear History\n" ++
+    "3. Player(s) Status\n" ++
+    "4. Clear History\n" ++
     "q. Quit\n";
 
 pub const rpc_message =

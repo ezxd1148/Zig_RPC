@@ -2,6 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 
 const stats = @import("stats.zig");
+const analyze = @import("analyze.zig");
 const random = std.Random;
 
 const terminal = @import("terminal.zig");
@@ -43,31 +44,53 @@ pub fn main(init: std.process.Init) !void {
         const user_select = try t.input();
         const choice: u8 = if (user_select.len > 0) user_select[0] else 0;
 
-        if (choice == 'q') {
-            try t.print("Bye bye!\n", .{});
-            break;
-        } else if (choice == '2') {
-            const read_user = try stats.read_stats(allocator, io);
+        switch (choice) {
+            '1' => {}, //continue below
+            '2' => {
+                const read_user = try stats.read_stats(allocator, io);
 
-            if (read_user.value.len <= 0) {
-                try t.print("No game history yet. Go play some rock, paper, scissors first.\n", .{});
+                if (read_user.value.len <= 0) {
+                    try t.print("No game history yet. Go play some rock, paper, scissors first.\n", .{});
+                    _ = try t.input();
+                    continue;
+                }
+
+                for (read_user.value) |value| {
+                    try t.print("Name: {s}\n", .{value.user_name});
+                    try t.print("Sign used: {any}\n", .{value.sign});
+                    try t.print("Game outcome: {any}\n", .{value.status});
+                    try t.print("\n", .{});
+                }
                 _ = try t.input();
                 continue;
-            }
-
-            for (read_user.value) |value| {
-                try t.print("Name: {s}\n", .{value.user_name});
-                try t.print("Sign used: {any}\n", .{value.sign});
-                try t.print("Game outcome: {any}\n", .{value.status});
-                try t.print("\n", .{});
-            }
-            _ = try t.input();
-            continue;
-        } else if (choice == '3') {
-            try stats.reset_stats(io);
-            try t.print("History cleared!\n", .{});
-            _ = try t.input();
-            continue;
+            },
+            '3' => {
+                analyze.analyze_stats(&t, allocator, io) catch |err| switch (err) {
+                    error.FileEmpty => {
+                        try t.print("No game history yet. Go play some rock, paper, scissors first.\n", .{});
+                    },
+                    else => {
+                        std.log.err("Error has occured: {any}\n", .{err});
+                    },
+                };
+                _ = try t.input();
+                continue;
+            },
+            '4' => {
+                try stats.reset_stats(io);
+                try t.print("History cleared!\n", .{});
+                _ = try t.input();
+                continue;
+            },
+            'q' => {
+                try t.print("Bye bye!\n", .{});
+                break;
+            },
+            else => {
+                try t.print("Invalid choice: pick 1-4 only\n", .{});
+                _ = try t.input();
+                continue;
+            },
         }
 
         try clear_terminal(&t);
