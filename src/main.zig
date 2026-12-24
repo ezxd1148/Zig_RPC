@@ -44,12 +44,28 @@ pub fn main(init: std.process.Init) !void {
         const choice: u8 = if (user_select.len > 0) user_select[0] else 0;
 
         if (choice == 'q') {
-            try t.print("Bye bye!!\n", .{});
+            try t.print("Bye bye!\n", .{});
             break;
-        }
+        } else if (choice == '2') {
+            const read_user = try stats.read_stats(allocator, io);
 
-        if (choice != '1') {
-            try t.print("\nPlease pick a valid option!\n", .{});
+            if (read_user.value.len <= 0) {
+                try t.print("No game history yet. Go play some rock, paper, scissors first.\n", .{});
+                _ = try t.input();
+                continue;
+            }
+
+            for (read_user.value) |value| {
+                try t.print("Name: {s}\n", .{value.user_name});
+                try t.print("Sign used: {any}\n", .{value.sign});
+                try t.print("Game outcome: {any}\n", .{value.status});
+                try t.print("\n", .{});
+            }
+            _ = try t.input();
+            continue;
+        } else if (choice == '3') {
+            try stats.reset_stats(io);
+            try t.print("History cleared!\n", .{});
             _ = try t.input();
             continue;
         }

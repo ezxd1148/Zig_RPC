@@ -3,6 +3,8 @@ pub const message =
     "This is a very simple and fun game for you.\n\n" ++
     "=== Menu Selection ===\n" ++
     "1. Start\n" ++
+    "2. See History\n" ++
+    "3. Clear History\n" ++
     "q. Quit\n";
 
 pub const rpc_message =
