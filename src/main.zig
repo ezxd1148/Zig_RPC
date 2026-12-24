@@ -13,12 +13,6 @@ const Error = error{
     InvalidOperation,
 };
 
-const outcome = union(enum) {
-    win,
-    lose,
-    tie,
-};
-
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena;
     const allocator = arena.allocator();
@@ -36,47 +30,49 @@ pub fn main(init: std.process.Init) !void {
         .writer = &writer.interface,
     };
 
+    try clear_terminal(&t);
+
+    try t.print("Enter Player Name: ", .{});
+    const user_name = try allocator.dupe(u8, try t.input());
+
     // main game loop
     while (true) {
         try clear_terminal(&t);
+        try t.print("{s}\n>", .{config.message});
 
-        try t.print("{s}\n", .{config.message}); //welcome message
-        try t.print("> ", .{});
         const user_select = try t.input();
+        const choice: u8 = if (user_select.len > 0) user_select[0] else 0;
 
-        if (user_select.len <= 0) {
-            return Error.InvalidOperation;
+        if (choice == 'q') {
+            try t.print("Bye bye!!\n", .{});
+            break;
+        }
+
+        if (choice != '1') {
+            try t.print("\nPlease pick a valid option!\n", .{});
+            _ = try t.input();
+            continue;
         }
 
         try clear_terminal(&t);
+        try t.print("Game Start!\n0. Rock\n1. Paper\n2. Scissors\n ", .{});
 
-        const output = switch (user_select[0]) {
-            '1' => game_flow(&t, io) catch |err| switch (err) {
-                error.InvalidCharacter => {
-                    try t.print("Please pick a valid option!\n", .{});
-                    _ = try t.input();
-                    continue;
-                },
-                else => {
-                    continue;
-                },
-            },
-            'q' => {
-                try t.print("Bye bye!!\n", .{});
-                break;
-            },
-            else => {
-                try t.print("\nPlease pick a valid option!\n", .{});
-                _ = try t.input();
-                continue;
-            },
+        const c = std.fmt.parseInt(u8, try t.input(), 10) catch 255;
+        const sign = player_rpc(c) catch {
+            try t.print("Please pick a valid option!\n", .{});
+            _ = try t.input();
+            continue;
         };
+        const output = try game_flow(sign, io);
 
         switch (output) {
             .win => try t.print("You win!!\n", .{}),
             .lose => try t.print("You lose..\n", .{}),
             .tie => try t.print("Its a tie!\n", .{}),
         }
+
+        try t.print("Saving for {s}...\n", .{user_name});
+        try stats.save_stats(stats.User.init(user_name, sign, output), allocator, io);
 
         _ = try t.input();
     }
@@ -86,34 +82,13 @@ fn clear_terminal(t: *terminal.Terminal) !void {
     try t.print("{s}\n", .{escape_code});
 }
 
-fn game_flow(t: *terminal.Terminal, io: std.Io) !outcome {
-    try t.print("Game Start!\n", .{});
-    try t.print("0. Rock\n" ++
-        "1. Paper\n" ++
-        "2. Scissors\n", .{});
-
-    try t.print("> ", .{});
-    const c = std.fmt.parseInt(u8, try t.input(), 10) catch |err| switch (err) {
-        error.Overflow => {
-            return err;
-        },
-        error.InvalidCharacter => {
-            return err;
-        },
-    };
-
-    const player = player_rpc(c) catch |err| switch (err) {
-        Error.InvalidOperation => {
-            std.log.err("Invalid Character! Enter a valid character.\n", .{});
-            return err;
-        },
-    };
+fn game_flow(sign: stats.hand_sign, io: std.Io) !stats.Outcome {
     const opponent = try opponent_rpc(io);
 
-    if (std.meta.eql(player, opponent)) {
+    if (std.meta.eql(sign, opponent)) {
         return .tie;
     }
-    if (std.meta.eql(player.beats(), opponent)) {
+    if (std.meta.eql(sign.beats(), opponent)) {
         return .win;
     } else {
         return .lose;

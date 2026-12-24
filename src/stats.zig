@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const hand_sign = enum {
+pub const hand_sign = enum {
     rock,
     paper,
     scissor,
@@ -14,13 +14,13 @@ const hand_sign = enum {
     }
 };
 
-const Outcome = enum {
+pub const Outcome = enum {
     win,
     lose,
     tie,
 };
 
-const User = struct {
+pub const User = struct {
     user_name: []const u8,
     sign: hand_sign,
     status: Outcome,
@@ -42,7 +42,6 @@ pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !vo
 
     // step 3 make new slice
     const users = try allocator.alloc(User, parsed.value.len + 1); //literally just after the parsed value cursor pos
-    defer allocator.free(users);
 
     @memcpy(users[0..parsed.value.len], parsed.value);
     users[parsed.value.len] = user_data;
@@ -57,8 +56,16 @@ pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !vo
     try writer.interface.flush();
 }
 
+pub fn read_stats(allocator: std.mem.Allocator, io: std.Io) !std.json.Parsed([]User) {
+    // read data
+    const file_data = try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024));
+    defer allocator.free(file_data);
+
+    return try std.json.parseFromSlice([]User, allocator, file_data, .{ .allocate = .alloc_always });
+}
+
 pub fn reset_stats(io: std.Io) !void {
-    const file = try std.Io.Dir.cwd().openFile(io, "player_stats.json", .{ .mode = .read_write });
+    const file = try std.Io.Dir.cwd().createFile(io, "player_stats.json", .{});
     defer file.close(io);
 
     var buffer: [4096]u8 = undefined;
@@ -69,14 +76,21 @@ pub fn reset_stats(io: std.Io) !void {
     try writer.flush();
 }
 
-pub fn main(init: std.process.Init) !void {
+fn main(init: std.process.Init) !void {
+    // test
+
     const allocator = init.gpa;
     const io = init.io;
 
-    const test_user = User.init("Jabulani", .paper, .tie);
+    // const test_user = User.init("Jabulani", .paper, .tie);
 
     // _ = allocator;
     // try reset_stats(io);
 
-    try save_stats(test_user, allocator, io);
+    // try save_stats(test_user, allocator, io);
+
+    const n = try read_stats(allocator, io);
+    defer n.deinit();
+
+    std.debug.print("{s}\n", .{n.value[0].user_name});
 }
