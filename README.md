@@ -3,6 +3,7 @@
 ![Header Image](assets/ZIG.png)
 
 > Fun lightweight game to play in ur old hardware that can run programs
+> Its actually Zig_RPS, idk what im thinking when I put RPC
 
 ## Overview
 
