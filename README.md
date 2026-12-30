@@ -25,4 +25,6 @@ For every platform, just download the binary.
 
 ## AI Usage
 
-This project is entirely handwritten. I also mostly refer to my old project and mostly you can find it on my past project.
+Mostly I handcoded the entire project, with the core feature I recorded and posted in devlogs. Hackatime tracked 33 mins of AI usage but as far as I remember I dont use any AI to do my coding. I am guessing its because I asked AI to teach me the hashmap feature which is very new to me.
+
+Other than the hashmap feature, everything else is handcoded.
