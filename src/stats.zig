@@ -30,10 +30,23 @@ pub const User = struct {
     }
 };
 
+pub const max_file_size = 10 * 1024 * 1024;
+
 pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !void {
 
     // step 1 read old data first
-    const file_data = try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024));
+    const file_data = std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(max_file_size)) catch |err| blk: {
+        if (err != error.FileNotFound) {
+            return err;
+        }
+
+        const file = try std.Io.Dir.cwd().createFile(io, "player_stats.json", .{});
+        defer file.close(io);
+
+        try reset_stats(io);
+
+        break :blk try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(max_file_size));
+    };
     defer allocator.free(file_data);
 
     // step 2 parse the file data to []User first
@@ -58,7 +71,7 @@ pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !vo
 
 pub fn read_stats(allocator: std.mem.Allocator, io: std.Io) !std.json.Parsed([]User) {
     // read data
-    const file_data = std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024)) catch |err| blk: {
+    const file_data = std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(max_file_size)) catch |err| blk: {
         // if file is not present then create the file first
 
         if (err != error.FileNotFound) {
@@ -70,7 +83,7 @@ pub fn read_stats(allocator: std.mem.Allocator, io: std.Io) !std.json.Parsed([]U
 
         try reset_stats(io);
 
-        break :blk try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024));
+        break :blk try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(max_file_size));
     };
     defer allocator.free(file_data);
 
