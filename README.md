@@ -7,6 +7,8 @@
 
 ## Overview
 
+![Demo](assets/zig_rps_demo1_gif.gif)
+
 This is just a simple Rock, Paper, Scissor game. Except, it is low level.
 
 This is a fun little lightweight game that lets you play rock paper scissors with a randomized algorithm. It can also save ur history, tell you your winrate and more!.
