@@ -58,7 +58,20 @@ pub fn save_stats(user_data: User, allocator: std.mem.Allocator, io: std.Io) !vo
 
 pub fn read_stats(allocator: std.mem.Allocator, io: std.Io) !std.json.Parsed([]User) {
     // read data
-    const file_data = try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024));
+    const file_data = std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024)) catch |err| blk: {
+        // if file is not present then create the file first
+
+        if (err != error.FileNotFound) {
+            return err;
+        }
+
+        const file = try std.Io.Dir.cwd().createFile(io, "player_stats.json", .{});
+        defer file.close(io);
+
+        try reset_stats(io);
+
+        break :blk try std.Io.Dir.cwd().readFileAlloc(io, "player_stats.json", allocator, .limited(1024 * 1024));
+    };
     defer allocator.free(file_data);
 
     return try std.json.parseFromSlice([]User, allocator, file_data, .{ .allocate = .alloc_always });

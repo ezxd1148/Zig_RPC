@@ -44,8 +44,6 @@ pub fn analyze_stats(t: *terminal.Terminal, allocator: std.mem.Allocator, io: st
     defer parsed.deinit();
 
     if (parsed.value.len <= 0) {
-        try t.print("No game history yet. Go play some rock, paper, scissors first.\n", .{});
-        _ = try t.input();
         return error.FileEmpty;
     }
 
